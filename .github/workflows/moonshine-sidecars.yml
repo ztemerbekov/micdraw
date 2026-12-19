@@ -22,6 +22,8 @@ permissions:
 jobs:
   build:
     strategy:
+      # Let each target report: one's failure should not cancel the other.
+      fail-fast: false
       matrix:
         target: [darwin-arm64, darwin-x64]
     # Apple Silicon. The x64 binary is built and smoke-tested under Rosetta.

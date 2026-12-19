@@ -86,8 +86,14 @@ test("micdraw sidecar packages declare their platform and binary", () => {
 test("Moonshine sidecars are built from a pinned release recipe", () => {
   const sidecarConfig = readJson("moonshine-sidecar.config.json");
 
-  assert.equal(sidecarConfig.moonshineVoiceVersion, "0.1.6");
-  assert.equal(sidecarConfig.moonshineReleaseTag, "v0.1.6");
+  // x64 stays on the last Moonshine that was built for Intel Macs.
+  assert.deepEqual(
+    sidecarConfig.targets.map((target) => [target.name, target.moonshineVoiceVersion, target.moonshineReleaseTag]),
+    [
+      ["darwin-arm64", "0.1.6", "v0.1.6"],
+      ["darwin-x64", "0.0.59", "v0.0.59"],
+    ],
+  );
   assert.deepEqual(sidecarConfig.targets.map((target) => target.packageDir), [
     "packages/moonshine-darwin-arm64",
     "packages/moonshine-darwin-x64",
