@@ -10,6 +10,10 @@ const SIDECAR_PACKAGE_BY_PLATFORM = new Map([
   ["darwin:x64", "@micdraw/moonshine-darwin-x64"],
 ]);
 const SIDECAR_BINARY_NAME = "micdraw-moonshine";
+// The first run with a model downloads it, and Moonshine prints a progress bar
+// per file to stderr: "decoder_kv.ort:   2%|▏   | 1.49M/78.2M [00:00<00:25, 3.14MB/s]",
+// or "streaming_config.json: 0.00B [00:00, ?B/s]" for a file of unknown size.
+const DOWNLOAD_PROGRESS_LINE = /^\S+:\s+(\d+%\||[\d.]+[kMG]?B \[)/;
 
 export function moonshinePlatformPackageName(platform = process.platform, arch = process.arch) {
   const packageName = SIDECAR_PACKAGE_BY_PLATFORM.get(`${platform}:${arch}`);
@@ -44,6 +48,18 @@ export function createMoonshineTranscription({
   let readyPromise = null;
   let resolveReady = null;
   let rejectReady = null;
+  let downloadReported = false;
+  let stderrBuffer = "";
+
+  function reportStderrLines(rawLines) {
+    const lines = rawLines.map((line) => line.trim()).filter(Boolean);
+    const errors = lines.filter((line) => !DOWNLOAD_PROGRESS_LINE.test(line));
+    if (errors.length < lines.length && !downloadReported) {
+      downloadReported = true;
+      options.onStatus?.(`Downloading the Moonshine ${options.moonshineModel} model...`);
+    }
+    if (errors.length > 0) sendTranscript({ type: "error", message: errors.join("\n") });
+  }
 
   function ensureChild() {
     if (child) return child;
@@ -67,8 +83,11 @@ export function createMoonshineTranscription({
     });
 
     child.stderr.on("data", (chunk) => {
-      const message = chunk.toString("utf8").trim();
-      if (message) sendTranscript({ type: "error", message });
+      // A progress bar redraws itself with carriage returns, and a line can
+      // arrive in two chunks, so keep the unfinished tail for the next one.
+      const lines = (stderrBuffer + chunk.toString("utf8")).split(/[\r\n]/);
+      stderrBuffer = lines.pop() ?? "";
+      reportStderrLines(lines);
     });
 
     child.on("error", (error) => {
@@ -77,6 +96,8 @@ export function createMoonshineTranscription({
     });
 
     child.on("close", (code) => {
+      reportStderrLines([stderrBuffer]);
+      stderrBuffer = "";
       rejectReady?.(new Error(`Moonshine sidecar exited before it was ready${code === null ? "" : ` (code ${code})`}.`));
       child = null;
       readyPromise = null;

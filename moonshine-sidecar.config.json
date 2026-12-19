@@ -1,16 +1,18 @@
 {
-  "moonshineVoiceVersion": "0.0.59",
-  "moonshineReleaseTag": "v0.0.59",
   "targets": [
     {
       "name": "darwin-arm64",
       "arch": "arm64",
-      "packageDir": "packages/moonshine-darwin-arm64"
+      "packageDir": "packages/moonshine-darwin-arm64",
+      "moonshineVoiceVersion": "0.1.6",
+      "moonshineReleaseTag": "v0.1.6"
     },
     {
       "name": "darwin-x64",
       "arch": "x64",
-      "packageDir": "packages/moonshine-darwin-x64"
+      "packageDir": "packages/moonshine-darwin-x64",
+      "moonshineVoiceVersion": "0.0.59",
+      "moonshineReleaseTag": "v0.0.59"
     }
   ]
 }

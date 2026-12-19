@@ -7,6 +7,10 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.join(__dirname, "..");
 const config = readJson("moonshine-sidecar.config.json");
+// Each target names its own Moonshine version. Moonshine stopped building for
+// Intel Macs after 0.0.59: later moonshine-voice wheels are arm64 only, and the
+// release archives no longer hold the universal library below. So the x64
+// sidecar stays on 0.0.59 while arm64 follows new releases.
 // The universal static library inside Moonshine's macOS release archive.
 const UNIVERSAL_STATIC_LIB = "BasicTranscription/.build/index-build/artifacts/moonshine-swift/Moonshine/Moonshine.xcframework/macos-arm64_x86_64/libmoonshine.a";
 const requestedTarget = readTargetArg();
@@ -42,7 +46,7 @@ function buildTarget(target) {
   run([...archPrefix, venvPython], ["-m", "pip", "install", "--upgrade", "pip"], `upgrading ${target.name} pip`);
   run(
     [...archPrefix, venvPython],
-    ["-m", "pip", "install", `moonshine-voice==${config.moonshineVoiceVersion}`, "pyinstaller"],
+    ["-m", "pip", "install", `moonshine-voice==${target.moonshineVoiceVersion}`, "pyinstaller"],
     `installing ${target.name} build dependencies`,
   );
 
@@ -53,7 +57,7 @@ function buildTarget(target) {
   const onnxDylibName = readdirSync(moonshinePackage).find((name) => /^libonnxruntime\..*dylib$/.test(name));
 
   if (target.arch === "x64") {
-    ensureX64MoonshineDylib(moonshineDylib, buildRoot);
+    ensureX64MoonshineDylib(moonshineDylib, buildRoot, target.moonshineReleaseTag);
   }
 
   const pyinstallerArgs = [
@@ -97,7 +101,7 @@ function buildTarget(target) {
   }
 }
 
-function ensureX64MoonshineDylib(outputPath, buildRoot) {
+function ensureX64MoonshineDylib(outputPath, buildRoot, releaseTag) {
   const currentArch = fileOutput(outputPath);
   if (currentArch.includes("x86_64")) return;
 
@@ -107,7 +111,7 @@ function ensureX64MoonshineDylib(outputPath, buildRoot) {
 
   run(
     ["curl"],
-    ["-L", "--fail", "-o", archivePath, `https://github.com/moonshine-ai/moonshine/releases/download/${config.moonshineReleaseTag}/macos-BasicTranscription.tar.gz`],
+    ["-L", "--fail", "-o", archivePath, `https://github.com/moonshine-ai/moonshine/releases/download/${releaseTag}/macos-BasicTranscription.tar.gz`],
     "downloading Moonshine macOS release archive",
   );
   mkdirSync(extractDir, { recursive: true });
