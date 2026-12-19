@@ -162,3 +162,37 @@ test("createMoonshineTranscription reports sidecar resolution failures without t
   assert.doesNotThrow(() => transcription.sendAudio("abc123"));
   assert.deepEqual(messages, [{ type: "error", message: "Cannot find Moonshine sidecar package" }]);
 });
+
+test("a model download's progress bars are a status, not transcript errors", () => {
+  const stdout = new EventEmitter();
+  const stderr = new EventEmitter();
+  const child = new EventEmitter();
+  child.stdout = stdout;
+  child.stderr = stderr;
+  child.stdin = { write: () => {}, end: () => {} };
+  child.kill = () => child.emit("close", 0);
+
+  const messages = [];
+  const statuses = [];
+  const transcription = createMoonshineTranscription({
+    sendTranscript: (message) => messages.push(message),
+    queueTranscript: () => {},
+    options: { moonshineModel: "medium", onStatus: (status) => statuses.push(status) },
+    spawnProcess: () => child,
+    resolveSidecarPath: () => "/tmp/micdraw-moonshine",
+  });
+  transcription.ready().catch(() => {});
+
+  // What the sidecar prints while Moonshine downloads a model, as captured from a real run.
+  stderr.emit("data", Buffer.from("adapter.ort:   0%|          | 0.00/2.74M [00:00<?, ?B/s]"));
+  stderr.emit("data", Buffer.from("\radapter.ort:  95%|█████████▌| 2.60M/2.74M [00:00<00:00, 26.8MB/s]\radapter.ort: 100%|██████████| 2.74M/2.74M [00:00<00:00, 23.4MB/s]\n"));
+  stderr.emit("data", Buffer.from("decoder_kv.ort:   2%|▏         | 1.49M/78.2M [00:00<00:25, 3.14MB/s]"));
+  stderr.emit("data", Buffer.from("streaming_config.json: 0.00B [00:00, ?B/s]"));
+
+  assert.deepEqual(messages, []);
+  assert.deepEqual(statuses, ["Downloading the Moonshine medium model..."]);
+
+  // Anything else on stderr is still an error.
+  stderr.emit("data", Buffer.from("Traceback (most recent call last):\n"));
+  assert.deepEqual(messages, [{ type: "error", message: "Traceback (most recent call last):" }]);
+});

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The first run of a local Moonshine model no longer shows its download as a stream of errors. Moonshine prints a progress bar per file while it downloads, and every line of it reached the page as a transcription error; the server log now says once that the model is downloading (#122).
 - Dependencies are current: sherpa-onnx 2.0.4 for local transcription (Russian, English and Mandarin checked against 1.13.8 on macOS), Excalidraw 0.18.1 and React 19.3.1 in the page, and patched body-parser and qs, which clears the two advisories `npm audit` reported. The tests now also run on Node 26.
 - Stop no longer drops what you just said. The agent finishes the edit it is drawing when you click Stop, where before that edit was thrown away, and the phrase the speech engine hands over as listening stops is drawn too: with OpenAI Realtime, a Stop within a second of the last words used to lose that phrase. Stop gives the engine up to 3.5 s for its last phrase, then waits for the queued turns. Reset, back to staging and Go Live still cancel at once, and so does an edit of your own on the board, because the agent's remaining edits were written against the board before it. Ported from autopreso#24 by Julien Talbot (#69).
 
