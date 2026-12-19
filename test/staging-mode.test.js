@@ -48,10 +48,10 @@ test("POST /api/live/start flips to live, primes agentHistory, blanks the live c
   assert.equal(primer.role, "user");
   assert.ok(Array.isArray(primer.content), "primer with screenshot is multimodal");
   const textPart = primer.content.find((p) => p.type === "text");
-  const imagePart = primer.content.find((p) => p.type === "image");
+  const imagePart = primer.content.find((p) => p.type === "file");
   assert.ok(textPart, "primer should include a text part");
   assert.ok(imagePart, "primer should include an image part");
-  assert.equal(imagePart.image, SAMPLE_SCREENSHOT);
+  assert.equal(imagePart.data, SAMPLE_SCREENSHOT);
   assert.match(textPart.text, /reference/i, "primer should mention reference context");
   assert.match(textPart.text, /structure|layout/i, "primer should nudge the agent to follow staging structure");
   assert.ok(
@@ -244,9 +244,9 @@ test("repeat Go Live calls cleanly replace the primer", async (t) => {
 
   assert.equal(state.agentHistory.length, 3, "primer reset + new warmup priming pair");
   const primer = state.agentHistory[0];
-  const imagePart = Array.isArray(primer.content) && primer.content.find((p) => p.type === "image");
+  const imagePart = Array.isArray(primer.content) && primer.content.find((p) => p.type === "file");
   assert.ok(imagePart, "primer with screenshot should be multimodal");
-  assert.equal(imagePart.image, secondScreenshot, "primer reflects the latest staging screenshot");
+  assert.equal(imagePart.data, secondScreenshot, "primer reflects the latest staging screenshot");
 });
 
 test("warmup loop retries until cache is hit, then stops", async (t) => {
@@ -354,7 +354,7 @@ test("Go Live fires a warmup call shaped like a real transcript turn", async (t)
   assert.equal(messages.length, 2, `warmup should be image primer + warmup placeholder; got ${messages.length}`);
   assert.equal(messages[0].role, "user");
   assert.ok(Array.isArray(messages[0].content), "primer image part stays as multimodal user content");
-  const onlyImage = messages[0].content.every((p) => p.type === "image");
+  const onlyImage = messages[0].content.every((p) => p.type === "file");
   assert.ok(onlyImage, "primer message should contain only image parts (text now lives in system)");
   assert.match(messages[1].content, /cache warmup/i, "speaker turn should be a warmup placeholder");
   // Primer text should be folded into the system prompt for both providers.

@@ -161,7 +161,7 @@ test("whiteboard agent canvas-task message includes the latest screenshot when o
 
   assert.equal(messages[1].role, "user");
   assert.ok(Array.isArray(messages[1].content), "with screenshot, canvas task is multimodal");
-  assert.equal(messages[1].content.find((p) => p.type === "image")?.image, "data:image/png;base64,test-image");
+  assert.equal(messages[1].content.find((p) => p.type === "file")?.data, "data:image/png;base64,test-image");
   const textPart = messages[1].content.find((p) => p.type === "text");
   assert.match(textPart.text, /Current line-numbered whiteboard content/);
 });
@@ -228,7 +228,7 @@ test("extractPrimerText pulls all text parts from the multimodal primer", () => 
     content: [
       { type: "text", text: "Reference context line 1" },
       { type: "text", text: "Reference context line 2" },
-      { type: "image", image: "data:image/png;base64,abc" },
+      { type: "file", mediaType: "image/png", data: "data:image/png;base64,abc" },
     ],
   };
   assert.equal(
@@ -251,13 +251,13 @@ test("reshapeMessagesForCodex strips text from primer, keeps image", () => {
     role: "user",
     content: [
       { type: "text", text: "primer text" },
-      { type: "image", image: "data:image/png;base64,abc" },
+      { type: "file", mediaType: "image/png", data: "data:image/png;base64,abc" },
     ],
   };
   const speaker = { role: "user", content: "Speaker turn:\nhello" };
   const reshaped = reshapeMessagesForCodex([primer, speaker]);
   assert.equal(reshaped.length, 2);
-  assert.deepEqual(reshaped[0].content, [{ type: "image", image: "data:image/png;base64,abc" }]);
+  assert.deepEqual(reshaped[0].content, [{ type: "file", mediaType: "image/png", data: "data:image/png;base64,abc" }]);
   assert.equal(reshaped[1], speaker);
 });
 

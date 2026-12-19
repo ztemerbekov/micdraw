@@ -92,7 +92,7 @@ test("websocket screenshot messages update agent visual context", async (t) => {
     }),
     generateTextFn: async ({ messages }) => {
       const currentCanvasMessage = messages.at(-1);
-      assert.deepEqual(currentCanvasMessage.content.at(-1), { type: "image", image: "data:image/png;base64,latest" });
+      assert.deepEqual(currentCanvasMessage.content.at(-1), { type: "file", mediaType: "image/png", data: "data:image/png;base64,latest" });
       resolveGenerateText();
       return { text: "DONE", finishReason: "stop" };
     },

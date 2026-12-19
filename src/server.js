@@ -520,7 +520,10 @@ async function createTranscriptionManager({ options, wss, queueTranscript, state
 // The model sees these tool definitions on every turn and every warmup attempt.
 // Warmup must send the same bytes for the prompt cache to carry over, so both
 // build their tools here and differ only in what execute does.
-const whiteboardElementSchema = z.record(z.string(), z.any());
+// A loose object rather than z.record: a record's JSON Schema carries
+// `propertyNames`, which OpenAI does not accept, and the AI SDK warns about it
+// on every request.
+const whiteboardElementSchema = z.looseObject({});
 const editOperationSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("replace"),
@@ -890,8 +893,8 @@ function summarizeMessageForDump(message) {
       contentType: "multimodal",
       parts: message.content.map((part) => {
         if (part?.type === "text") return { type: "text", text: part.text ?? "" };
-        if (part?.type === "image") {
-          const image = typeof part.image === "string" ? part.image : "";
+        if (part?.type === "file") {
+          const image = typeof part.data === "string" ? part.data : "";
           return {
             type: "image",
             note: image.startsWith("data:") ? `data URL, ${image.length} chars` : "image",
@@ -1126,11 +1129,16 @@ This message arrives before any spoken content. Respond with the single word UND
       role: "user",
       content: [
         { type: "text", text },
-        { type: "image", image: stagingScreenshot },
+        screenshotPart(stagingScreenshot),
       ],
     };
   }
   return { role: "user", content: text };
+}
+
+// The page sends screenshots as PNG data URLs (public/app.js).
+function screenshotPart(dataUrl) {
+  return { type: "file", mediaType: "image/png", data: dataUrl };
 }
 
 function formatCurrentCanvasTask(elements, latestScreenshot) {
@@ -1138,7 +1146,7 @@ function formatCurrentCanvasTask(elements, latestScreenshot) {
   if (typeof latestScreenshot === "string" && latestScreenshot) {
     return [
       { type: "text", text },
-      { type: "image", image: latestScreenshot },
+      screenshotPart(latestScreenshot),
     ];
   }
   return text;
