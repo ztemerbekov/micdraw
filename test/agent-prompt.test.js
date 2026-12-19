@@ -161,7 +161,7 @@ test("whiteboard agent canvas-task message includes the latest screenshot when o
 
   assert.equal(messages[1].role, "user");
   assert.ok(Array.isArray(messages[1].content), "with screenshot, canvas task is multimodal");
-  assert.equal(messages[1].content.find((p) => p.type === "image")?.image, "data:image/png;base64,test-image");
+  assert.equal(messages[1].content.find((p) => p.type === "file")?.data, "data:image/png;base64,test-image");
   const textPart = messages[1].content.find((p) => p.type === "text");
   assert.match(textPart.text, /Current line-numbered whiteboard content/);
 });
@@ -178,9 +178,9 @@ test("whiteboard agent history appends transcript only", () => {
 
 import { extractAgentUsage } from "../src/server.js";
 
-test("extractAgentUsage handles AI SDK shape with cachedInputTokens", () => {
+test("extractAgentUsage reads cached and reasoning tokens from the AI SDK token details", () => {
   const usage = extractAgentUsage({
-    usage: { inputTokens: 5000, outputTokens: 30, cachedInputTokens: 4500 },
+    usage: { inputTokens: 5000, outputTokens: 30, inputTokenDetails: { cacheReadTokens: 4500 }, outputTokenDetails: { reasoningTokens: 12 } },
   });
   assert.equal(usage.input, 5000);
   assert.equal(usage.cached, 4500);
@@ -228,7 +228,7 @@ test("extractPrimerText pulls all text parts from the multimodal primer", () => 
     content: [
       { type: "text", text: "Reference context line 1" },
       { type: "text", text: "Reference context line 2" },
-      { type: "image", image: "data:image/png;base64,abc" },
+      { type: "file", mediaType: "image/png", data: "data:image/png;base64,abc" },
     ],
   };
   assert.equal(
@@ -251,13 +251,13 @@ test("reshapeMessagesForCodex strips text from primer, keeps image", () => {
     role: "user",
     content: [
       { type: "text", text: "primer text" },
-      { type: "image", image: "data:image/png;base64,abc" },
+      { type: "file", mediaType: "image/png", data: "data:image/png;base64,abc" },
     ],
   };
   const speaker = { role: "user", content: "Speaker turn:\nhello" };
   const reshaped = reshapeMessagesForCodex([primer, speaker]);
   assert.equal(reshaped.length, 2);
-  assert.deepEqual(reshaped[0].content, [{ type: "image", image: "data:image/png;base64,abc" }]);
+  assert.deepEqual(reshaped[0].content, [{ type: "file", mediaType: "image/png", data: "data:image/png;base64,abc" }]);
   assert.equal(reshaped[1], speaker);
 });
 

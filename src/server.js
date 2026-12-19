@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { asSchema, generateText, stepCountIs, streamText, tool } from "ai";
+import { asSchema, generateText, isStepCount, streamText, tool } from "ai";
 import express from "express";
 import { WebSocketServer } from "ws";
 import { z } from "zod";
@@ -520,7 +520,10 @@ async function createTranscriptionManager({ options, wss, queueTranscript, state
 // The model sees these tool definitions on every turn and every warmup attempt.
 // Warmup must send the same bytes for the prompt cache to carry over, so both
 // build their tools here and differ only in what execute does.
-const whiteboardElementSchema = z.record(z.string(), z.any());
+// A loose object rather than z.record: a record's JSON Schema carries
+// `propertyNames`, which OpenAI does not accept, and the AI SDK warns about it
+// on every request.
+const whiteboardElementSchema = z.looseObject({});
 const editOperationSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("replace"),
@@ -625,8 +628,8 @@ export async function runWhiteboardAgent({ transcript, state, wss, options, gene
     model: createWhiteboardAgentModel(agentProvider),
     providerOptions: createWhiteboardAgentProviderOptions(agentProvider, effectiveSystem),
     abortSignal: turn.signal,
-    stopWhen: [stepCountIs(4), editLandedCleanly],
-    system: effectiveSystem,
+    stopWhen: [isStepCount(4), editLandedCleanly],
+    instructions: effectiveSystem,
     messages,
     tools: whiteboardTools({
       overwrite: async ({ elements }) => {
@@ -706,9 +709,9 @@ export async function runWhiteboardAgent({ transcript, state, wss, options, gene
     "Whiteboard agent timed out",
     () => turn.abort(),
   );
-  // `usage` is the last step only; a turn that edits and then follows up
-  // costs every step (#34).
-  const turnUsage = { usage: result?.totalUsage ?? result?.usage };
+  // `usage` totals every step: a turn that edits and then follows up costs
+  // each of them (#34).
+  const turnUsage = { usage: result?.usage };
   logAgentUsage("turn", turnUsage, {
     transcript: transcript?.slice(0, 80),
     fingerprints: requestFingerprints(effectiveSystem, state.agentHistory[0], agentCallOptions.tools),
@@ -768,7 +771,6 @@ async function runWhiteboardAgentGeneration(agentProvider, agentCallOptions, { g
     text: await safeGet("text"),
     finishReason: await safeGet("finishReason"),
     usage: await safeGet("usage"),
-    totalUsage: await safeGet("totalUsage"),
     toolCalls: await safeGet("toolCalls"),
     toolResults: await safeGet("toolResults"),
     steps: await safeGet("steps"),
@@ -802,8 +804,8 @@ async function runWhiteboardWarmupOnce({ state, options, wss = null, attempt = 1
   const callOptions = {
     model: createWhiteboardAgentModel(agentProvider),
     providerOptions: createWhiteboardAgentProviderOptions(agentProvider, effectiveSystem),
-    stopWhen: stepCountIs(1),
-    system: effectiveSystem,
+    stopWhen: isStepCount(1),
+    instructions: effectiveSystem,
     messages,
     // The live agent's tool definitions, so the request prefix matches and
     // automatic prompt cache fires on subsequent transcript turns.
@@ -891,8 +893,8 @@ function summarizeMessageForDump(message) {
       contentType: "multimodal",
       parts: message.content.map((part) => {
         if (part?.type === "text") return { type: "text", text: part.text ?? "" };
-        if (part?.type === "image") {
-          const image = typeof part.image === "string" ? part.image : "";
+        if (part?.type === "file") {
+          const image = typeof part.data === "string" ? part.data : "";
           return {
             type: "image",
             note: image.startsWith("data:") ? `data URL, ${image.length} chars` : "image",
@@ -948,13 +950,13 @@ export function extractAgentUsage(result) {
   const usage = result?.usage ?? {};
   const input = usage.inputTokens ?? usage.promptTokens ?? usage.input_tokens ?? usage.prompt_tokens ?? 0;
   const output = usage.outputTokens ?? usage.completionTokens ?? usage.output_tokens ?? usage.completion_tokens ?? 0;
-  const cached = usage.cachedInputTokens
+  const cached = usage.inputTokenDetails?.cacheReadTokens
     ?? usage.cached_input_tokens
     ?? usage.promptTokensDetails?.cachedTokens
     ?? usage.prompt_tokens_details?.cached_tokens
     ?? usage.input_tokens_details?.cached_tokens
     ?? 0;
-  const reasoning = usage.reasoningTokens ?? usage.reasoning_tokens ?? 0;
+  const reasoning = usage.outputTokenDetails?.reasoningTokens ?? usage.reasoning_tokens ?? 0;
   return { input, cached, output, reasoning };
 }
 
@@ -997,12 +999,18 @@ export function logAgentUsage(label, result, extras = {}) {
   }
 }
 
+// On the Responses API the AI SDK asks for a detailed summary of the model's
+// reasoning whenever an effort is sent. Nothing reads it, and the model would
+// write it on every turn while the speaker waits.
+const NO_REASONING_SUMMARY = { reasoningSummary: null };
+
 function createWhiteboardAgentProviderOptions(agentProvider, effectiveSystem) {
   const { provider, reasoningEffort } = agentProvider;
   if (provider === "openai" || provider === "codex") {
     return {
       openai: {
         reasoningEffort,
+        ...NO_REASONING_SUMMARY,
         ...(agentProvider.serviceTier ? { serviceTier: agentProvider.serviceTier } : {}),
         // Codex's Responses API uses `instructions` instead of a system message.
         // We pass the same effective system (base + primer text) here so codex
@@ -1017,7 +1025,7 @@ function createWhiteboardAgentProviderOptions(agentProvider, effectiveSystem) {
   // On the Responses API the AI SDK sends `reasoning` only for model ids it
   // knows as reasoning models, and forcing it would also turn the system
   // message into a developer message.
-  if (provider === "openrouter") return { openai: { reasoningEffort, forceReasoning: true, systemMessageMode: "system" } };
+  if (provider === "openrouter") return { openai: { reasoningEffort, ...NO_REASONING_SUMMARY, forceReasoning: true, systemMessageMode: "system" } };
   return { openai: { reasoningEffort } };
 }
 
@@ -1121,11 +1129,16 @@ This message arrives before any spoken content. Respond with the single word UND
       role: "user",
       content: [
         { type: "text", text },
-        { type: "image", image: stagingScreenshot },
+        screenshotPart(stagingScreenshot),
       ],
     };
   }
   return { role: "user", content: text };
+}
+
+// The page sends screenshots as PNG data URLs (public/app.js).
+function screenshotPart(dataUrl) {
+  return { type: "file", mediaType: "image/png", data: dataUrl };
 }
 
 function formatCurrentCanvasTask(elements, latestScreenshot) {
@@ -1133,7 +1146,7 @@ function formatCurrentCanvasTask(elements, latestScreenshot) {
   if (typeof latestScreenshot === "string" && latestScreenshot) {
     return [
       { type: "text", text },
-      { type: "image", image: latestScreenshot },
+      screenshotPart(latestScreenshot),
     ];
   }
   return text;

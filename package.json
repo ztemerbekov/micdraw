@@ -44,8 +44,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/openai": "^3.0.63",
-    "ai": "^6.0.176",
+    "@ai-sdk/openai": "^4.0.141",
+    "ai": "^7.1.15",
     "express": "^5.2.1",
     "open": "^11.0.0",
     "sherpa-onnx-node": "^2.0.4",

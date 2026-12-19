@@ -94,3 +94,40 @@ test("a turn's usage and cost count every step, not just the last", async () => 
   const { tokens } = state.cost.getSummary().agent;
   assert.deepEqual(tokens, { input: 2200, cached: 0, output: 405, reasoning: 100 });
 });
+
+test("a Codex turn, which streams, also counts the usage of every step", async () => {
+  const { createSessionCostTracker } = await import("../src/session-cost.js");
+  const { simulateReadableStream, streamText } = await import("ai");
+  const stepUsage = (input, cacheRead, output, reasoning) => ({
+    inputTokens: { total: input, noCache: input - cacheRead, cacheRead, cacheWrite: 0 },
+    outputTokens: { total: output, text: output - reasoning, reasoning },
+  });
+  const streamOf = (chunks) => ({ stream: simulateReadableStream({ chunks }) });
+  const loose = { type: "text", id: "loose", x: 10, y: 10, text: "Box", fontSize: 18 };
+  const operations = [{ type: "insert_after", line: 0, element: box }, { type: "insert_after", line: 1, element: loose }];
+  const model = new MockLanguageModelV3({
+    doStream: [
+      // An edit that comes back with a warning, then the closing step.
+      streamOf([
+        { type: "tool-call", toolCallId: "call-1", toolName: "whiteboard_apply", input: JSON.stringify({ operations }) },
+        { type: "finish", finishReason: { unified: "tool-calls", raw: "tool_calls" }, usage: stepUsage(1000, 800, 400, 100) },
+      ]),
+      streamOf([
+        { type: "text-start", id: "t" },
+        { type: "text-delta", id: "t", delta: "DONE" },
+        { type: "text-end", id: "t" },
+        { type: "finish", finishReason: { unified: "stop", raw: "stop" }, usage: stepUsage(1200, 900, 5, 0) },
+      ]),
+    ],
+  });
+  const state = { elements: [], agentHistory: [], cost: createSessionCostTracker() };
+  await runWhiteboardAgent({
+    transcript: "Add a box",
+    state,
+    wss: { clients: new Set() },
+    options: { agentProvider: { provider: "codex", model: "gpt-6.1-sol", apiKey: "k", baseURL: "https://example.test", reasoningEffort: "low" } },
+    streamTextFn: (callOptions) => streamText({ ...callOptions, model }),
+  });
+  assert.equal(model.doStreamCalls.length, 2);
+  assert.deepEqual(state.cost.getSummary().agent.tokens, { input: 2200, cached: 1700, output: 405, reasoning: 100 });
+});
