@@ -259,7 +259,7 @@ test("warmup loop retries until cache is hit, then stops", async (t) => {
     warmupDelays: [1, 1, 1, 1, 1, 1, 1],
     generateTextFn: async (opts) => {
       const i = calls.length;
-      calls.push({ messages: opts.messages, system: opts.system });
+      calls.push({ messages: opts.messages, system: opts.instructions });
       const cached = cachedSeq[i] ?? 0;
       // Mimic OpenAI Chat Completions usage shape with cached_tokens.
       return {
@@ -341,7 +341,7 @@ test("Go Live fires a warmup call shaped like a real transcript turn", async (t)
   const calls = [];
   const { url, state } = await startTestServer(t, {
     generateTextFn: async (opts) => {
-      calls.push({ messages: opts.messages, system: opts.system });
+      calls.push({ messages: opts.messages, system: opts.instructions });
       return { text: "UNDERSTOOD", finishReason: "stop" };
     },
   });
@@ -518,7 +518,7 @@ test("agent instructions snapshot at Go Live are folded into system prompt for w
   const { url, state } = await startTestServer(t, {
     settingsStore,
     generateTextFn: async (opts) => {
-      calls.push({ system: opts.system, messages: opts.messages });
+      calls.push({ system: opts.instructions, messages: opts.messages });
       return { text: "UNDERSTOOD", finishReason: "stop" };
     },
   });
@@ -549,7 +549,7 @@ test("agent instructions are included in real-turn system prompt and stay stable
   const { url, state } = await startTestServer(t, {
     settingsStore,
     generateTextFn: async (opts) => {
-      calls.push({ system: opts.system, messages: opts.messages });
+      calls.push({ system: opts.instructions, messages: opts.messages });
       return { text: "DONE", finishReason: "stop" };
     },
   });
@@ -577,7 +577,7 @@ test("agent instructions changed while live do NOT affect the running session (c
   const { url, state } = await startTestServer(t, {
     settingsStore,
     generateTextFn: async (opts) => {
-      calls.push({ system: opts.system, messages: opts.messages });
+      calls.push({ system: opts.instructions, messages: opts.messages });
       return { text: "DONE", finishReason: "stop" };
     },
   });
@@ -604,7 +604,7 @@ test("empty agentInstructions adds nothing to the system prompt", async (t) => {
   const { url, state } = await startTestServer(t, {
     settingsStore,
     generateTextFn: async (opts) => {
-      calls.push({ system: opts.system });
+      calls.push({ system: opts.instructions });
       return { text: "UNDERSTOOD", finishReason: "stop" };
     },
   });

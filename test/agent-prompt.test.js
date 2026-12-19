@@ -178,9 +178,9 @@ test("whiteboard agent history appends transcript only", () => {
 
 import { extractAgentUsage } from "../src/server.js";
 
-test("extractAgentUsage handles AI SDK shape with cachedInputTokens", () => {
+test("extractAgentUsage reads cached and reasoning tokens from the AI SDK token details", () => {
   const usage = extractAgentUsage({
-    usage: { inputTokens: 5000, outputTokens: 30, cachedInputTokens: 4500 },
+    usage: { inputTokens: 5000, outputTokens: 30, inputTokenDetails: { cacheReadTokens: 4500 }, outputTokenDetails: { reasoningTokens: 12 } },
   });
   assert.equal(usage.input, 5000);
   assert.equal(usage.cached, 4500);

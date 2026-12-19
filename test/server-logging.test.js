@@ -21,7 +21,7 @@ test("agent debug and cache logs create nested log directories", async (t) => {
     else process.env.MICDRAW_DEBUG_LOG = previousDebugLog;
   });
 
-  logAgentUsage("turn", { usage: { inputTokens: 10, cachedInputTokens: 4, outputTokens: 2 } });
+  logAgentUsage("turn", { usage: { inputTokens: 10, inputTokenDetails: { cacheReadTokens: 4 }, outputTokens: 2 } });
   dumpAgentRequest("turn", { system: "system", messages: [{ role: "user", content: "hello" }] });
 
   assert.equal(existsSync(process.env.MICDRAW_CACHE_LOG), true);

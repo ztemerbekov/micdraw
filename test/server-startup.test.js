@@ -502,7 +502,7 @@ test("runWhiteboardAgent passes OpenAI reasoning effort provider option", async 
     },
     generateTextFn: async ({ providerOptions }) => {
       assert.deepEqual(providerOptions, {
-        openai: { reasoningEffort: "low" },
+        openai: { reasoningEffort: "low", reasoningSummary: null },
       });
     },
   });
@@ -538,7 +538,7 @@ test("runWhiteboardAgent forces OpenRouter's reasoning effort through and keeps 
   // recognizes, and forcing it would otherwise turn the system message into a
   // developer message.
   assert.deepEqual(await agentProviderOptionsFor({ ...openrouter, reasoningEffort: "low" }), {
-    openai: { reasoningEffort: "low", forceReasoning: true, systemMessageMode: "system" },
+    openai: { reasoningEffort: "low", reasoningSummary: null, forceReasoning: true, systemMessageMode: "system" },
   });
   assert.equal(await agentProviderOptionsFor(openrouter), undefined);
 });
@@ -602,8 +602,8 @@ test("runWhiteboardAgent always uses the production system prompt", async () => 
     state: { elements: [], agentHistory: [] },
     wss: { clients: new Set() },
     options: { systemPrompt: "Custom whiteboard instructions" },
-    generateTextFn: async ({ system }) => {
-      assert.equal(system, whiteboardSystemPrompt());
+    generateTextFn: async ({ instructions }) => {
+      assert.equal(instructions, whiteboardSystemPrompt());
     },
   });
 });
@@ -636,7 +636,7 @@ test("runWhiteboardAgent passes Codex reasoning effort provider option", async (
     streamTextFn: ({ providerOptions }) => ({
       consumeStream: async () => {
         assert.deepEqual(providerOptions, {
-          openai: { reasoningEffort: "low", store: false, instructions: whiteboardSystemPrompt() },
+          openai: { reasoningEffort: "low", reasoningSummary: null, store: false, instructions: whiteboardSystemPrompt() },
         });
       },
     }),
@@ -654,7 +654,7 @@ test("runWhiteboardAgent passes Codex fast mode provider option", async () => {
     streamTextFn: ({ providerOptions }) => ({
       consumeStream: async () => {
         assert.deepEqual(providerOptions, {
-          openai: { reasoningEffort: "low", serviceTier: "priority", store: false, instructions: whiteboardSystemPrompt() },
+          openai: { reasoningEffort: "low", reasoningSummary: null, serviceTier: "priority", store: false, instructions: whiteboardSystemPrompt() },
         });
       },
     }),
@@ -667,9 +667,9 @@ test("runWhiteboardAgent passes Codex instructions provider option", async () =>
     state: { elements: [], agentHistory: [] },
     wss: { clients: new Set() },
     options: { agentProvider: CODEX_AGENT_PROVIDER },
-    streamTextFn: ({ providerOptions, system }) => ({
+    streamTextFn: ({ providerOptions, instructions }) => ({
       consumeStream: async () => {
-        assert.equal(providerOptions.openai.instructions, system);
+        assert.equal(providerOptions.openai.instructions, instructions);
       },
     }),
   });
