@@ -9,7 +9,7 @@ Guidance for coding agents in this repo. The README owns user-facing behavior, C
 ## Commands and CI
 
 - Scripts live in `package.json`: `npm run dev`, `npm run typecheck`, `npm test`. Run one file with `node --test test/<file>.test.js`, filter with `--test-name-pattern`.
-- There is no lint step. CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm run typecheck`, and `npm test` on Node 24.
+- There is no lint step. CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm run typecheck`, and `npm test` on Node 24 and 26.
 - Pass `--no-open` to the CLI to skip auto-launching the browser.
 
 ## Architecture invariants

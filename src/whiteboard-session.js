@@ -208,7 +208,7 @@ export function createWhiteboardSession({ options, wss, runAgent }) {
               const timer = setTimeout(resolve, delay);
               wakeWarmup = () => {
                 clearTimeout(timer);
-                resolve();
+                resolve(undefined);
               };
             });
           }
