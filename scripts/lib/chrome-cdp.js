@@ -103,7 +103,35 @@ export async function waitForRenderedText(cdp, expectedText, timeoutMs = CHROME_
     if (lastText.includes(expectedText)) return lastText;
     await sleep(250);
   }
-  throw new Error(`Timed out waiting for rendered text: ${expectedText}. Last text: ${lastText}`);
+  const diagnosis = await describeStuckPage(cdp).catch((error) => `diagnosis failed: ${error.message}`);
+  throw new Error(`Timed out waiting for rendered text: ${expectedText}. Last text: ${lastText}\n${diagnosis}`);
+}
+
+// Why a page that never rendered is stuck: how far the document got, what it
+// loaded, and whether its modules import now. The page takes React and
+// Excalidraw from a CDN, and one failed module leaves it blank (#123).
+async function describeStuckPage(cdp) {
+  const report = await evaluateInPage(
+    cdp,
+    `(async () => {
+      const within = (promise) => Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve("no answer in 10 s"), 10000))]);
+      const imports = {};
+      for (const specifier of ["react", "react-dom/client", "@excalidraw/excalidraw", "/app.js"]) {
+        imports[specifier] = await within(import(specifier).then(() => "ok", (error) => String(error)));
+      }
+      const resources = performance.getEntriesByType("resource");
+      return JSON.stringify({
+        url: location.href,
+        readyState: document.readyState,
+        online: navigator.onLine,
+        scripts: document.scripts.length,
+        resources: resources.length,
+        unfinished: resources.filter((entry) => entry.responseEnd === 0).map((entry) => entry.name).slice(0, 5),
+        imports,
+      });
+    })()`,
+  );
+  return `Page state: ${report}`;
 }
 
 /** The expression's value; a promise is awaited. */
