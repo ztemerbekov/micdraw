@@ -186,8 +186,9 @@ test("a model download's progress bars are a status, not transcript errors", () 
   // What the sidecar prints while Moonshine downloads a model, as captured from a real run.
   stderr.emit("data", Buffer.from("adapter.ort:   0%|          | 0.00/2.74M [00:00<?, ?B/s]"));
   stderr.emit("data", Buffer.from("\radapter.ort:  95%|█████████▌| 2.60M/2.74M [00:00<00:00, 26.8MB/s]\radapter.ort: 100%|██████████| 2.74M/2.74M [00:00<00:00, 23.4MB/s]\n"));
-  stderr.emit("data", Buffer.from("decoder_kv.ort:   2%|▏         | 1.49M/78.2M [00:00<00:25, 3.14MB/s]"));
-  stderr.emit("data", Buffer.from("streaming_config.json: 0.00B [00:00, ?B/s]"));
+  // A line can arrive in two pieces.
+  stderr.emit("data", Buffer.from("decoder_kv.ort:   2%|▏         | 1.49M/78.2M [00:00"));
+  stderr.emit("data", Buffer.from("<00:25, 3.14MB/s]\rstreaming_config.json: 0.00B [00:00, ?B/s]\n"));
 
   assert.deepEqual(messages, []);
   assert.deepEqual(statuses, ["Downloading the Moonshine medium model..."]);
@@ -195,4 +196,9 @@ test("a model download's progress bars are a status, not transcript errors", () 
   // Anything else on stderr is still an error.
   stderr.emit("data", Buffer.from("Traceback (most recent call last):\n"));
   assert.deepEqual(messages, [{ type: "error", message: "Traceback (most recent call last):" }]);
+
+  // So is a last line the sidecar never finished before it exited.
+  stderr.emit("data", Buffer.from("Killed"));
+  child.emit("close", 137);
+  assert.deepEqual(messages.at(-1), { type: "error", message: "Killed" });
 });

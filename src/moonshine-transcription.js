@@ -49,6 +49,17 @@ export function createMoonshineTranscription({
   let resolveReady = null;
   let rejectReady = null;
   let downloadReported = false;
+  let stderrBuffer = "";
+
+  function reportStderrLines(rawLines) {
+    const lines = rawLines.map((line) => line.trim()).filter(Boolean);
+    const errors = lines.filter((line) => !DOWNLOAD_PROGRESS_LINE.test(line));
+    if (errors.length < lines.length && !downloadReported) {
+      downloadReported = true;
+      options.onStatus?.(`Downloading the Moonshine ${options.moonshineModel} model...`);
+    }
+    if (errors.length > 0) sendTranscript({ type: "error", message: errors.join("\n") });
+  }
 
   function ensureChild() {
     if (child) return child;
@@ -72,13 +83,11 @@ export function createMoonshineTranscription({
     });
 
     child.stderr.on("data", (chunk) => {
-      const lines = chunk.toString("utf8").split(/[\r\n]+/).map((line) => line.trim()).filter(Boolean);
-      const errors = lines.filter((line) => !DOWNLOAD_PROGRESS_LINE.test(line));
-      if (errors.length < lines.length && !downloadReported) {
-        downloadReported = true;
-        options.onStatus?.(`Downloading the Moonshine ${options.moonshineModel} model...`);
-      }
-      if (errors.length > 0) sendTranscript({ type: "error", message: errors.join("\n") });
+      // A progress bar redraws itself with carriage returns, and a line can
+      // arrive in two chunks, so keep the unfinished tail for the next one.
+      const lines = (stderrBuffer + chunk.toString("utf8")).split(/[\r\n]/);
+      stderrBuffer = lines.pop() ?? "";
+      reportStderrLines(lines);
     });
 
     child.on("error", (error) => {
@@ -87,6 +96,8 @@ export function createMoonshineTranscription({
     });
 
     child.on("close", (code) => {
+      reportStderrLines([stderrBuffer]);
+      stderrBuffer = "";
       rejectReady?.(new Error(`Moonshine sidecar exited before it was ready${code === null ? "" : ` (code ${code})`}.`));
       child = null;
       readyPromise = null;

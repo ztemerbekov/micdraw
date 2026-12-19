@@ -4,7 +4,10 @@
 // first model that runs on the platform is the default for its language.
 // Changing a sherpa model means updating its revision, sizes and SHA-256 together.
 // Reviewed 2026-10-03 (#28): no newer English Moonshine than medium and no
-// newer Kroko or Vosk builds, so the defaults stay. German, French, Spanish and
+// newer Kroko or Vosk builds, so the defaults stay. Moonshine again on
+// 2026-12-19 (#122): 0.1.6 rebuilt the English models, which the arm64 sidecar
+// picks up, and added streaming Spanish, German, Japanese and Mandarin, which
+// Mic Draw does not use yet. German, French, Spanish and
 // Mandarin were measured on 40 FLEURS clips each (#13): WER 4.3%, 7.7% and 3.5%,
 // and 11.7% by character for Mandarin.
 export const SUPPORTED_LANGUAGES = Object.freeze(["en", "ru", "de", "fr", "es", "zh"]);
