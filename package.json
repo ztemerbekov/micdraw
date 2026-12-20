@@ -53,8 +53,8 @@
     "zod": "^4.4.3"
   },
   "optionalDependencies": {
-    "@micdraw/moonshine-darwin-arm64": "0.1.1",
-    "@micdraw/moonshine-darwin-x64": "0.1.1"
+    "@micdraw/moonshine-darwin-arm64": "0.2.0",
+    "@micdraw/moonshine-darwin-x64": "0.2.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

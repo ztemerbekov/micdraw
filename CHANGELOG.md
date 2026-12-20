@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Local Moonshine on Apple Silicon Macs runs sidecar 0.2.0, built from Moonshine 0.1.6 with its rebuilt English models. On one synthesized talk the medium model returned the same text as before, started in about 8 s instead of 12-13 s, and kept the last words when Stop came right after speech (#100). The model is downloaded again once, 261 MB for medium. Intel Macs stay on Moonshine 0.0.59, the last version built for them (#122).
 - The first run of a local Moonshine model no longer shows its download as a stream of errors. Moonshine prints a progress bar per file while it downloads, and every line of it reached the page as a transcription error; the server log now says once that the model is downloading (#122).
 - The agent runs on AI SDK 7. Requests to the models keep their shape, and the session cost card still counts cached input. Checked in a live session with Codex; the OpenAI API, OpenRouter, xAI and Ollama were compared request by request, not run live (#111).
 - Dependencies are current: sherpa-onnx 2.0.4 for local transcription (Russian, English and Mandarin checked against 1.13.8 on macOS), Excalidraw 0.18.1 and React 19.3.1 in the page, and patched body-parser and qs, which clears the two advisories `npm audit` reported. The tests now also run on Node 26.
