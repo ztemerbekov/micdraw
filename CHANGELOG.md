@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-20)
 
 - Local Moonshine on Apple Silicon Macs runs sidecar 0.2.0, built from Moonshine 0.1.6 with its rebuilt English models. On one synthesized talk the medium model returned the same text as before, started in about 8 s instead of 12-13 s, and kept the last words when Stop came right after speech (#100). The model is downloaded again once, 261 MB for medium. Intel Macs stay on Moonshine 0.0.59, the last version built for them (#122).
 - The first run of a local Moonshine model no longer shows its download as a stream of errors. Moonshine prints a progress bar per file while it downloads, and every line of it reached the page as a transcription error; the server log now says once that the model is downloading (#122).
