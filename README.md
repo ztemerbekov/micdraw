@@ -89,16 +89,16 @@ When no settings file exists, Mic Draw picks providers based on what it finds in
 
 | You have...                                | Agent provider                     | Transcription                   |
 | ------------------------------------------ | ---------------------------------- | ------------------------------- |
-| Nothing                                    | OpenAI `gpt-6.1-sol` (needs a key) | Local, English                  |
-| `OPENAI_API_KEY` in env                    | OpenAI `gpt-6.1-sol`               | OpenAI Realtime                 |
-| Codex CLI signed in (`~/.codex/auth.json`) | Codex `gpt-6.1-sol`, Fast mode     | Local, English                  |
-| Codex CLI signed in + `OPENAI_API_KEY`     | Codex `gpt-6.1-sol`, Fast mode     | OpenAI Realtime                 |
+| Nothing                                    | OpenAI `gpt-6.2-sol` (needs a key) | Local, English                  |
+| `OPENAI_API_KEY` in env                    | OpenAI `gpt-6.2-sol`               | OpenAI Realtime                 |
+| Codex CLI signed in (`~/.codex/auth.json`) | Codex `gpt-6.2-sol`, Fast mode     | Local, English                  |
+| Codex CLI signed in + `OPENAI_API_KEY`     | Codex `gpt-6.2-sol`, Fast mode     | OpenAI Realtime                 |
 | `OLLAMA_MODEL` set                         | Ollama (your model)                | Local, English                  |
 | `OPENROUTER_API_KEY` in env                | OpenRouter `x-ai/grok-4.20`        | (unchanged by this key)         |
 | `DEEPGRAM_API_KEY` in env                  | (unchanged by this key)            | Deepgram `nova-3`               |
 | `XAI_API_KEY` in env                       | xAI `grok-4.3`                     | xAI `grok-voice-transcribe-2.0` |
 
-Codex runs in OpenAI's Fast mode by default (the **Fast mode** switch in the agent settings): replies come sooner, but they use your ChatGPT plan 2.5x faster. For OpenAI and Codex the agent settings offer one model, GPT-6.1 Sol: GPT-6 Sol and GPT-6 Luna reply sooner, but their drawings fell short. A saved pick of either, or of a model Codex no longer serves (GPT-5.5 leaves it on 2026-10-14), switches to GPT-6.1 Sol on start, and a saved reasoning effort of `none`, which GPT-6.1 Sol rejects, switches to `low`.
+Codex runs in OpenAI's Fast mode by default (the **Fast mode** switch in the agent settings): replies come sooner, but they use your ChatGPT plan 2.5x faster. For OpenAI and Codex the agent settings offer one model, GPT-6.2 Sol: GPT-6 Sol and GPT-6 Luna reply sooner, but their drawings fell short. A saved pick of either, or of a model Codex no longer serves (GPT-5.5 leaves it on 2026-10-14), switches to GPT-6.2 Sol on start, and a saved reasoning effort of `none`, which GPT-6.2 Sol rejects, switches to `low`.
 
 xAI, OpenRouter and Ollama models get the least thinking they accept, because a whiteboard edit needs little of it and thinking costs seconds every turn. On the first request with a model, Mic Draw asks the provider which reasoning efforts the model takes (xAI's `/v1/language-models`, OpenRouter's `/api/v1/models`, Ollama's `/api/show`) and sends the lowest: `none` on `grok-4.3` and Ollama models that can stop thinking, `low` on `grok-4.5` and later. A model whose thinking is off by default, such as OpenRouter's `x-ai/grok-4.20`, gets nothing, and so does a model the provider can't be asked about. If xAI's list can't be fetched, Grok models get the lowest value from xAI's docs. The server log names the effort chosen for each model. Measured through OpenRouter on one 174-word talk: `grok-4.3` took a median 3.3 s per turn with `none` against 6.2 s at its default, with no reasoning tokens instead of ~440. `grok-4.7` stays slow for live drawing even at `low`: its thinking grew with the board, to 14-84 s per turn and then the 90 s timeout, while at its default `high` it finished only two turns. xAI directly and Ollama haven't been verified live.
 
@@ -216,7 +216,7 @@ the field is free text because the catalogue changes faster than any list here c
 
 Two deliberate differences from the OpenAI provider:
 
-- **No reasoning effort from the OpenAI panel.** That setting is for GPT-6.1 Sol. OpenRouter
+- **No reasoning effort from the OpenAI panel.** That setting is for GPT-6.2 Sol. OpenRouter
   models get the lowest effort OpenRouter lists for them instead (see
   [Defaults on first run](#defaults-on-first-run)); sending an arbitrary one is ignored at best
   and a 400 at worst.

@@ -9,17 +9,18 @@ export const MAX_AGENT_INSTRUCTIONS_CHARS = 100_000;
 
 // Models that Codex with ChatGPT sign-in no longer serves (GPT-5.5 from
 // 2026-10-14). A saved pick of one of them would fail every agent turn, so
-// load() moves it to GPT-6.1 Sol. The OpenAI API still serves them, so API
+// load() moves it to GPT-6.2 Sol. The OpenAI API still serves them, so API
 // settings are left alone.
 const RETIRED_CODEX_MODELS = new Set(["gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.3-codex", "gpt-5.3-codex-spark", "gpt-5.2"]);
-const CODEX_REPLACEMENT_MODEL = "gpt-6.1-sol";
+const CODEX_REPLACEMENT_MODEL = "gpt-6.2-sol";
 // Models Mic Draw stopped offering: GPT-6 Luna deleted stages and duplicated
 // cards on replayed real turns (#52), and in use both drew clearly worse than
-// GPT-6.1 Sol. They were the defaults for a while, so a saved pick moves on,
+// GPT-6.1 Sol. GPT-6.2 Sol then replaced GPT-6.1 Sol: the menu offers the
+// newest Sol only. Each was the default for a while, so a saved pick moves on,
 // for Codex and the OpenAI API alike.
-const DROPPED_AGENT_MODELS = new Set(["gpt-6-sol", "gpt-6-luna"]);
-const AGENT_REPLACEMENT_MODEL = "gpt-6.1-sol";
-// GPT-6.1 Sol rejects this reasoning effort, which the menu used to offer.
+const DROPPED_AGENT_MODELS = new Set(["gpt-6-sol", "gpt-6-luna", "gpt-6.1-sol"]);
+const AGENT_REPLACEMENT_MODEL = "gpt-6.2-sol";
+// GPT-6.2 Sol rejects this reasoning effort, which the menu used to offer.
 const RETIRED_REASONING_EFFORT = "none";
 // OpenAI deprecated these for removal on 2027-02-26, and its model pages
 // already list realtime transcription as not supported. A saved pick moves to
@@ -31,12 +32,12 @@ const OPENAI_TRANSCRIPTION_REPLACEMENT_MODEL = "gpt-live-transcribe";
 export const DEFAULT_SETTINGS = Object.freeze({
   agent: {
     provider: "openai",
-    // GPT-6.1 Sol is the only OpenAI model Mic Draw offers; see
+    // GPT-6.2 Sol is the only OpenAI model Mic Draw offers; see
     // DROPPED_AGENT_MODELS above.
-    openai: { model: "gpt-6.1-sol", reasoningEffort: "low", baseURL: "https://api.openai.com/v1" },
+    openai: { model: "gpt-6.2-sol", reasoningEffort: "low", baseURL: "https://api.openai.com/v1" },
     // `fast` sends Codex requests in OpenAI's Fast mode: quicker replies, at
     // 2.5x the ChatGPT plan usage.
-    codex: { model: "gpt-6.1-sol", fast: true, baseURL: DEFAULT_CODEX_BASE_URL },
+    codex: { model: "gpt-6.2-sol", fast: true, baseURL: DEFAULT_CODEX_BASE_URL },
     ollama: { model: "", baseURL: "http://localhost:11434/v1" },
     // OpenRouter fronts many vendors behind an OpenAI-shaped API, so the whole
     // provider is a base URL, a key and a model id. Grok is the default
@@ -172,7 +173,7 @@ function replaceRetiredChoices(settings) {
   }
   if (next.agent?.openai?.reasoningEffort === RETIRED_REASONING_EFFORT) {
     const replacement = DEFAULT_SETTINGS.agent.openai.reasoningEffort;
-    console.log(`[micdraw] GPT-6.1 Sol does not take reasoning effort "${RETIRED_REASONING_EFFORT}"; switched it to ${replacement}.`);
+    console.log(`[micdraw] GPT-6.2 Sol does not take reasoning effort "${RETIRED_REASONING_EFFORT}"; switched it to ${replacement}.`);
     next = deepMerge(next, { agent: { openai: { reasoningEffort: replacement } } });
   }
   const transcriptionModel = next.transcription?.openai?.model ?? "";

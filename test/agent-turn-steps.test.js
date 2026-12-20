@@ -125,7 +125,7 @@ test("a Codex turn, which streams, also counts the usage of every step", async (
     transcript: "Add a box",
     state,
     wss: { clients: new Set() },
-    options: { agentProvider: { provider: "codex", model: "gpt-6.1-sol", apiKey: "k", baseURL: "https://example.test", reasoningEffort: "low" } },
+    options: { agentProvider: { provider: "codex", model: "gpt-6.2-sol", apiKey: "k", baseURL: "https://example.test", reasoningEffort: "low" } },
     streamTextFn: (callOptions) => streamText({ ...callOptions, model }),
   });
   assert.equal(model.doStreamCalls.length, 2);

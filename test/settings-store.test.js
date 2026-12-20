@@ -16,9 +16,9 @@ test("createSettingsStore returns defaults when file is missing and env is empty
   const store = createSettingsStore({ filePath: tempSettingsPath(t), env: {}, readCodexAuth: noCodexAuth });
   const settings = await store.load();
   assert.deepEqual(settings, DEFAULT_SETTINGS);
-  assert.equal(settings.agent.codex.model, "gpt-6.1-sol");
+  assert.equal(settings.agent.codex.model, "gpt-6.2-sol");
   assert.equal(settings.agent.codex.fast, true);
-  assert.equal(settings.agent.openai.model, "gpt-6.1-sol");
+  assert.equal(settings.agent.openai.model, "gpt-6.2-sol");
 });
 
 test("createSettingsStore seeds settings from environment on first run", async (t) => {
@@ -342,44 +342,59 @@ async function loadWithCodexModel(t, codexModel, extra = {}) {
   return { settings, onDisk };
 }
 
-test("load moves a Codex model that left Codex to GPT-6.1 Sol and keeps Fast mode", async (t) => {
+test("load moves a Codex model that left Codex to GPT-6.2 Sol and keeps Fast mode", async (t) => {
   const { settings, onDisk } = await loadWithCodexModel(t, "gpt-5.5-fast");
-  assert.equal(settings.agent.codex.model, "gpt-6.1-sol");
+  assert.equal(settings.agent.codex.model, "gpt-6.2-sol");
   assert.equal(settings.agent.codex.fast, true);
-  assert.deepEqual([onDisk.agent.codex.model, onDisk.agent.codex.fast], ["gpt-6.1-sol", true]);
+  assert.deepEqual([onDisk.agent.codex.model, onDisk.agent.codex.fast], ["gpt-6.2-sol", true]);
   // The OpenAI API keeps GPT-5.5, so an API pick stays.
   assert.equal(settings.agent.openai.model, "gpt-5.5");
 });
 
-test("load moves a retired standard-mode Codex pick to GPT-6.1 Sol without Fast mode", async (t) => {
+test("load moves a retired standard-mode Codex pick to GPT-6.2 Sol without Fast mode", async (t) => {
   const { settings } = await loadWithCodexModel(t, "gpt-5.4");
-  assert.equal(settings.agent.codex.model, "gpt-6.1-sol");
+  assert.equal(settings.agent.codex.model, "gpt-6.2-sol");
   assert.equal(settings.agent.codex.fast, false);
 });
 
-test("load keeps GPT-6.1 Sol in the mode it was picked", async (t) => {
-  const { settings, onDisk } = await loadWithCodexModel(t, "gpt-6.1-sol");
-  assert.equal(settings.agent.codex.model, "gpt-6.1-sol");
+test("load keeps GPT-6.2 Sol in the mode it was picked", async (t) => {
+  const { settings, onDisk } = await loadWithCodexModel(t, "gpt-6.2-sol");
+  assert.equal(settings.agent.codex.model, "gpt-6.2-sol");
   assert.equal(settings.agent.codex.fast, false);
-  assert.equal(onDisk.agent.codex.model, "gpt-6.1-sol");
+  assert.equal(onDisk.agent.codex.model, "gpt-6.2-sol");
 });
 
-test("load moves GPT-6 Sol and Luna, which Mic Draw no longer offers, to GPT-6.1 Sol in the same mode", async (t) => {
+test("load moves GPT-6 Sol and Luna, which Mic Draw no longer offers, to GPT-6.2 Sol in the same mode", async (t) => {
   const luna = await loadWithCodexModel(t, "gpt-6-luna-fast");
-  assert.deepEqual([luna.settings.agent.codex.model, luna.settings.agent.codex.fast], ["gpt-6.1-sol", true]);
-  assert.deepEqual([luna.onDisk.agent.codex.model, luna.onDisk.agent.codex.fast], ["gpt-6.1-sol", true]);
+  assert.deepEqual([luna.settings.agent.codex.model, luna.settings.agent.codex.fast], ["gpt-6.2-sol", true]);
+  assert.deepEqual([luna.onDisk.agent.codex.model, luna.onDisk.agent.codex.fast], ["gpt-6.2-sol", true]);
   const sol = await loadWithCodexModel(t, "gpt-6-sol", { fast: false });
-  assert.deepEqual([sol.settings.agent.codex.model, sol.settings.agent.codex.fast], ["gpt-6.1-sol", false]);
+  assert.deepEqual([sol.settings.agent.codex.model, sol.settings.agent.codex.fast], ["gpt-6.2-sol", false]);
 });
 
-test("load moves an OpenAI API pick of GPT-6 Sol or Luna to GPT-6.1 Sol", async (t) => {
+test("load moves GPT-6.1 Sol, the model before this one, to GPT-6.2 Sol in the same mode", async (t) => {
+  const fast = await loadWithCodexModel(t, "gpt-6.1-sol", { fast: true });
+  assert.deepEqual([fast.settings.agent.codex.model, fast.settings.agent.codex.fast], ["gpt-6.2-sol", true]);
+  assert.deepEqual([fast.onDisk.agent.codex.model, fast.onDisk.agent.codex.fast], ["gpt-6.2-sol", true]);
+  const standard = await loadWithCodexModel(t, "gpt-6.1-sol", { fast: false });
+  assert.deepEqual([standard.settings.agent.codex.model, standard.settings.agent.codex.fast], ["gpt-6.2-sol", false]);
+  const old = await loadWithCodexModel(t, "gpt-6.1-sol-fast");
+  assert.deepEqual([old.settings.agent.codex.model, old.settings.agent.codex.fast], ["gpt-6.2-sol", true]);
+
+  const filePath = tempSettingsPath(t);
+  await fs.writeFile(filePath, JSON.stringify({ agent: { provider: "openai", openai: { model: "gpt-6.1-sol" } } }));
+  const settings = await createSettingsStore({ filePath, env: {}, readCodexAuth: noCodexAuth }).load();
+  assert.equal(settings.agent.openai.model, "gpt-6.2-sol");
+});
+
+test("load moves an OpenAI API pick of GPT-6 Sol or Luna to GPT-6.2 Sol", async (t) => {
   const filePath = tempSettingsPath(t);
   await fs.writeFile(filePath, JSON.stringify({ agent: { provider: "openai", openai: { model: "gpt-6-luna" } } }));
   const settings = await createSettingsStore({ filePath, env: {}, readCodexAuth: noCodexAuth }).load();
-  assert.equal(settings.agent.openai.model, "gpt-6.1-sol");
+  assert.equal(settings.agent.openai.model, "gpt-6.2-sol");
 });
 
-test("load moves a reasoning effort of none, which GPT-6.1 Sol rejects, to low", async (t) => {
+test("load moves a reasoning effort of none, which GPT-6.2 Sol rejects, to low", async (t) => {
   const filePath = tempSettingsPath(t);
   await fs.writeFile(filePath, JSON.stringify({ agent: { provider: "codex", openai: { reasoningEffort: "none" } } }));
   const settings = await createSettingsStore({ filePath, env: {}, readCodexAuth: noCodexAuth }).load();
@@ -390,14 +405,14 @@ test("load moves a reasoning effort of none, which GPT-6.1 Sol rejects, to low",
 });
 
 test("load splits a saved name ending in -fast into the model and Fast mode", async (t) => {
-  const { settings, onDisk } = await loadWithCodexModel(t, "gpt-6.1-sol-fast");
-  assert.equal(settings.agent.codex.model, "gpt-6.1-sol");
+  const { settings, onDisk } = await loadWithCodexModel(t, "gpt-6.2-sol-fast");
+  assert.equal(settings.agent.codex.model, "gpt-6.2-sol");
   assert.equal(settings.agent.codex.fast, true);
-  assert.deepEqual([onDisk.agent.codex.model, onDisk.agent.codex.fast], ["gpt-6.1-sol", true]);
+  assert.deepEqual([onDisk.agent.codex.model, onDisk.agent.codex.fast], ["gpt-6.2-sol", true]);
 });
 
 test("load keeps an explicit Fast mode choice", async (t) => {
-  const { settings } = await loadWithCodexModel(t, "gpt-6.1-sol", { fast: false });
+  const { settings } = await loadWithCodexModel(t, "gpt-6.2-sol", { fast: false });
   assert.equal(settings.agent.codex.fast, false);
 });
 

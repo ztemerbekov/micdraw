@@ -17,6 +17,7 @@ const AGENT_PRICING = {
     "gpt-6-luna":   { input: 0.10, cachedInput: 0.01,  output:  0.50 },
     "gpt-6-sol":    { input: 2.00, cachedInput: 0.20,  output: 10.00 },
     "gpt-6.1-sol":  { input: 2.00, cachedInput: 0.10,  output: 10.00 },
+    "gpt-6.2-sol":  { input: 2.00, cachedInput: 0.10,  output: 10.00 },
     "gpt-5.5":      { input: 5.00, cachedInput: 0.50,  output: 30.00 },
     "gpt-5.4":      { input: 2.50, cachedInput: 0.25,  output: 15.00 },
     "gpt-5.4-mini": { input: 0.75, cachedInput: 0.075, output:  4.50 },
