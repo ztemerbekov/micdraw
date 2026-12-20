@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-12-20)
 
 - The agent runs on GPT-6.2 Sol, OpenAI's newest Sol, for Codex and the OpenAI API, at GPT-6.1 Sol's price. A saved pick of GPT-6.1 Sol moves to it on start and keeps its Fast mode setting. In one replayed session through Codex both models drew the same 16-element diagram at about 7-8 s a turn, and GPT-6.2 Sol answers in Fast mode; the OpenAI API route was checked against the docs only.
 
