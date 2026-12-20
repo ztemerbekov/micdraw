@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The agent runs on GPT-6.2 Sol, OpenAI's newest Sol, for Codex and the OpenAI API, at GPT-6.1 Sol's price. A saved pick of GPT-6.1 Sol moves to it on start and keeps its Fast mode setting. In one replayed session through Codex both models drew the same 16-element diagram at about 7-8 s a turn, and GPT-6.2 Sol answers in Fast mode; the OpenAI API route was checked against the docs only.
+
 ## 0.3.0 (2026-12-20)
 
 - Local Moonshine on Apple Silicon Macs runs sidecar 0.2.0, built from Moonshine 0.1.6 with its rebuilt English models. On one synthesized talk the medium model returned the same text as before, started in about 8 s instead of 12-13 s, and kept the last words when Stop came right after speech (#100). The model is downloaded again once, 261 MB for medium. Intel Macs stay on Moonshine 0.0.59, the last version built for them (#122).

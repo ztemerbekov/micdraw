@@ -164,7 +164,7 @@ test("the lookup leaves OpenAI and Codex alone", async () => {
   const { fetchFn, calls } = fakeFetch({});
   const lookup = createReasoningEffortLookup({ fetchFn, log: quietLog });
 
-  assert.equal(await lookup({ provider: "openai", model: "gpt-6.1-sol", reasoningEffort: "low" }), undefined);
-  assert.equal(await lookup({ provider: "codex", model: "gpt-6.1-sol", reasoningEffort: "low" }), undefined);
+  assert.equal(await lookup({ provider: "openai", model: "gpt-6.2-sol", reasoningEffort: "low" }), undefined);
+  assert.equal(await lookup({ provider: "codex", model: "gpt-6.2-sol", reasoningEffort: "low" }), undefined);
   assert.equal(calls.length, 0);
 });

@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from "./settings-store.js";
 
 // Each provider's default model and base URL; src/settings-store.js says why.
 const AGENT_DEFAULTS = DEFAULT_SETTINGS.agent;
-// What GPT-6.1 Sol takes; it rejects "none".
+// What GPT-6.2 Sol takes; it rejects "none".
 const OPENAI_REASONING_EFFORTS = new Set(["low", "medium", "high", "xhigh", "max"]);
 
 export function defaultWhiteboardAgentProvider(options = {}) {

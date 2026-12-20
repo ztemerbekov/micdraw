@@ -15,7 +15,7 @@ test("resolveSimulatorAgentProvider always uses Codex CLI auth", (t) => {
     }),
     {
       provider: "codex",
-      model: "gpt-6.1-sol",
+      model: "gpt-6.2-sol",
       baseURL: "https://chatgpt.com/backend-api/codex",
       apiKey: "codex-token",
       reasoningEffort: "low",
@@ -29,11 +29,11 @@ test("resolveSimulatorAgentProvider disables Codex fast mode", (t) => {
   assert.deepEqual(
     resolveSimulatorAgentProvider({
       CODEX_HOME: codexHome,
-      CODEX_MODEL: "gpt-6.1-sol-fast",
+      CODEX_MODEL: "gpt-6.2-sol-fast",
     }),
     {
       provider: "codex",
-      model: "gpt-6.1-sol",
+      model: "gpt-6.2-sol",
       baseURL: "https://chatgpt.com/backend-api/codex",
       apiKey: "codex-token",
       reasoningEffort: "low",

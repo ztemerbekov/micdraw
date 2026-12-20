@@ -7,12 +7,12 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 
 const SAMPLE_RATE = 24000;
-// GPT-6.1 Sol takes low to max; it rejects "none".
+// GPT-6.2 Sol takes low to max; it rejects "none".
 const REASONING_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
-// GPT-6.1 Sol only; src/settings-store.js says why. Model names as OpenAI
+// GPT-6.2 Sol only; src/settings-store.js says why. Model names as OpenAI
 // lists them; Fast mode is a separate switch.
-const OPENAI_AGENT_MODELS = ["gpt-6.1-sol"];
-const CODEX_AGENT_MODELS = ["gpt-6.1-sol"];
+const OPENAI_AGENT_MODELS = ["gpt-6.2-sol"];
+const CODEX_AGENT_MODELS = ["gpt-6.2-sol"];
 // Models OpenAI serves for realtime transcription sessions (October 2026).
 const OPENAI_TRANSCRIPTION_MODELS = ["gpt-live-transcribe", "gpt-realtime-whisper"];
 const LANGUAGE_LABELS = {

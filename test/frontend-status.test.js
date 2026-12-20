@@ -80,10 +80,10 @@ test("frontend offers GPT-6 agent models and no model Codex has retired", () => 
   const openaiModels = appSource.match(/const OPENAI_AGENT_MODELS = (\[[^\]]*\])/)?.[1];
 
   // Real model names only; Fast mode is its own switch.
-  // Only GPT-6.1 Sol meets the drawing quality bar (#52).
-  assert.deepEqual(JSON.parse(codexModels ?? "[]"), ["gpt-6.1-sol"]);
-  assert.deepEqual(JSON.parse(openaiModels ?? "[]"), ["gpt-6.1-sol"]);
-  // GPT-6.1 Sol takes low to max; it rejects "none".
+  // Only GPT-6.2 Sol meets the drawing quality bar (#52).
+  assert.deepEqual(JSON.parse(codexModels ?? "[]"), ["gpt-6.2-sol"]);
+  assert.deepEqual(JSON.parse(openaiModels ?? "[]"), ["gpt-6.2-sol"]);
+  // GPT-6.2 Sol takes low to max; it rejects "none".
   assert.match(appSource, /const REASONING_EFFORTS = \["low", "medium", "high", "xhigh", "max"\];/);
   assert.match(appSource, /type: "checkbox",\s*checked: codexFast,/);
   assert.match(appSource, /patch\.agent\.codex\.fast = codexFast;/);
